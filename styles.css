@@ -144,13 +144,52 @@ body{
   transition:opacity .5s ease,visibility .5s;
 }
 .splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+.splash-inner{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.intro-bench{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.92);
+  width:270px;height:150px;opacity:0;animation:benchIn .9s .1s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes benchIn{0%{opacity:0;transform:translate(-50%,-46%) scale(.9)}60%{opacity:.55}100%{opacity:.3;transform:translate(-50%,-50%) scale(1)}}
+.intro-unit{
+  position:absolute;border-radius:8px;border:1px solid rgba(140,170,220,.25);
+  background:linear-gradient(180deg,rgba(40,60,90,.5),rgba(18,26,38,.5));
+}
+.intro-unit .led{position:absolute;right:7px;top:7px;width:5px;height:5px;border-radius:99px;background:#31d158;opacity:0;animation:ledOn .35s 1.05s forwards}
+@keyframes ledOn{to{opacity:1;box-shadow:0 0 8px 1px rgba(49,209,88,.9)}}
+.u1{left:0;top:0;width:130px;height:44px}
+.u2{right:0;top:0;width:130px;height:44px}
+.u3{left:0;right:0;top:54px;height:96px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:12px}
+.u3 i{background:rgba(120,150,190,.14);border-radius:3px}
+.intro-glow{
+  position:absolute;inset:-40px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(91,147,255,.16),rgba(91,147,255,0) 62%);
+  opacity:0;animation:glowIn 1.2s .2s forwards;
+}
+@keyframes glowIn{to{opacity:1}}
+.splash-mark .draw{stroke-dasharray:40;stroke-dashoffset:40;animation:drawIt .55s .12s ease-out forwards}
+.splash-mark .draw2{stroke-dasharray:80;stroke-dashoffset:80;animation:drawIt .7s .25s ease-out forwards}
+.splash-mark .draw3{stroke-dasharray:24;stroke-dashoffset:24;animation:drawIt .4s .55s ease-out forwards}
+@keyframes drawIt{to{stroke-dashoffset:0}}
 .splash-inner{display:flex;flex-direction:column;align-items:center;animation:rise .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .splash-mark{width:74px;height:74px;color:var(--accent);margin-bottom:18px;filter:drop-shadow(0 0 22px rgba(91,147,255,.45))}
 .splash h2{margin:0;font-size:29px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;padding-left:.24em}
+.splash h2{opacity:0;animation:nameIn .6s .5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes nameIn{from{opacity:0;letter-spacing:.4em;transform:translateY(6px)}to{opacity:1;letter-spacing:.24em;transform:none}}
+.splash .tag,.splash .by{opacity:0;animation:nameIn .5s .75s forwards}
 .splash .tag{margin:7px 0 0;font-size:9.5px;letter-spacing:.3em;color:#7e8da5;text-transform:uppercase}
 .splash .by{margin:26px 0 0;font-size:12px;color:#9fb0c8;letter-spacing:.05em}
 .splash .by:before{content:"";display:block;width:26px;height:1px;background:rgba(255,255,255,.18);margin:0 auto 14px}
+.intro-mute{
+  position:absolute;right:16px;top:calc(14px + var(--sat));width:38px;height:38px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#9fb0c8;
+  display:grid;place-items:center;cursor:pointer;z-index:3;
+}
+.intro-mute svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.intro-mute[aria-pressed="true"]{color:#ffcf7a;border-color:rgba(255,176,32,.4)}
+#btn-mute .ico-off,#intro-mute .ico-off{display:none}
+#btn-mute[aria-pressed="true"] .ico-on,#intro-mute[aria-pressed="true"] .ico-on{display:none}
+#btn-mute[aria-pressed="true"] .ico-off,#intro-mute[aria-pressed="true"] .ico-off{display:block}
 .tap{position:absolute;bottom:calc(38px + var(--sab));font-size:11px;color:#5f6d83;letter-spacing:.12em;animation:blink 2s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:.35}50%{opacity:.9}}
 
@@ -353,3 +392,11 @@ body{
   #caption{display:none}
   .hint{bottom:6px;font-size:10.5px;padding:5px 11px}
 }
+
+/* intro composition: name above, bench below */
+.splash-inner{padding-bottom:120px}
+.intro-bench{top:64%;width:240px;height:128px}
+.intro-unit.u1,.intro-unit.u2{height:38px}
+.intro-unit.u1{width:116px}
+.intro-unit.u2{width:116px}
+.intro-unit.u3{top:46px;height:82px;gap:6px;padding:10px}

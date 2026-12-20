@@ -30,6 +30,10 @@
       </div>
     </div>
     <div class="hdr-actions">
+      <button class="icon-btn sm" id="btn-mute" aria-label="Sound" aria-pressed="false">
+        <svg class="ico-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+        <svg class="ico-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
+      </button>
       <button class="icon-btn" id="btn-exp" aria-label="Experiments">
         <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-4.6 8.2A2 2 0 0 0 7.2 20h9.6a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/></svg>
       </button>
@@ -130,16 +134,26 @@
 </div>
 
 <div id="splash" class="splash">
+  <div class="intro-bench" aria-hidden="true">
+    <div class="intro-unit u1"><span class="led"></span></div>
+    <div class="intro-unit u2"><span class="led"></span></div>
+    <div class="intro-unit u3"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="intro-glow"></div>
+  </div>
   <div class="splash-inner">
     <svg class="splash-mark" viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M6 32h8M50 32h8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
-      <circle cx="32" cy="32" r="12.5" fill="none" stroke="currentColor" stroke-width="3.4"/>
-      <path d="M32 20v12.5l8 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <path class="draw" d="M6 32h8M50 32h8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+      <circle class="draw2" cx="32" cy="32" r="12.5" fill="none" stroke="currentColor" stroke-width="3.4"/>
+      <path class="draw3" d="M32 20v12.5l8 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
     </svg>
     <h2>LabBench</h2>
     <p class="tag">PHYSICS LAB · CIRCUITS</p>
     <p class="by">by Zyad Meslhy</p>
   </div>
+  <button id="intro-mute" class="intro-mute" aria-label="Sound">
+    <svg class="ico-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+    <svg class="ico-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
+  </button>
   <p class="tap">Tap to start</p>
 </div>
 

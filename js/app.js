@@ -607,6 +607,7 @@ function buildTray() {
 }
 
 function setMode(mode) {
+  Sound.tap();
   ui.mode = mode;
   ui.wireStart = null; ui.stripHighlight = null; ui.probeAt = null;
   $('modes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
@@ -988,11 +989,118 @@ $('file').addEventListener('change', (e) => {
   e.target.value = '';
 });
 
+// ------------------------------------------------------------------ sound
+const Sound = (() => {
+  let ctx = null;
+  let muted = true;
+  const ensure = () => {
+    try {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => { });
+    } catch (e) { ctx = null; }
+    return ctx;
+  };
+  const tick = (c, at, freq, vol, len) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g).connect(c.destination);
+    o.start(at); o.stop(at + len + 0.02);
+  };
+  const click = (c, at, vol) => {
+    const n = Math.floor(c.sampleRate * 0.03);
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 7);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 1.1;
+    const g = c.createGain();
+    g.gain.value = vol;
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.start(at);
+  };
+  const powerOn = (c, at) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(64, at);
+    o.frequency.exponentialRampToValueAtTime(132, at + 0.16);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.085, at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.26);
+    o.connect(g).connect(c.destination);
+    o.start(at); o.stop(at + 0.3);
+  };
+  return {
+    get muted() { return muted; },
+    setMuted(v) { muted = !!v; },
+    unlock() { ensure(); },
+    sequence() {
+      if (muted) return;
+      try {
+        const c = ensure();
+        if (!c) return;
+        const t = c.currentTime + 0.02;
+        click(c, t, 0.05);
+        powerOn(c, t + 0.03);
+        tick(c, t + 0.40, 3000, 0.025, 0.05);
+        tick(c, t + 0.56, 2400, 0.018, 0.05);
+      } catch (e) { }
+    },
+    tap() {
+      if (muted) return;
+      try { const c = ensure(); if (c) click(c, c.currentTime + 0.005, 0.035); } catch (e) { }
+    }
+  };
+})();
+
+const returning = !!localStorage.getItem('labbench.visited');
+let mutedStored = localStorage.getItem('labbench.muted');
+if (mutedStored === null) mutedStored = returning ? '1' : '0';
+Sound.setMuted(mutedStored === '1');
+try { localStorage.setItem('labbench.visited', '1'); } catch (e) { }
+
+function paintMute() {
+  const on = Sound.muted;
+  for (const id of ['btn-mute', 'intro-mute']) {
+    const b = $(id);
+    if (b) b.setAttribute('aria-pressed', String(on));
+  }
+}
+function toggleMute() {
+  Sound.setMuted(!Sound.muted);
+  try { localStorage.setItem('labbench.muted', Sound.muted ? '1' : '0'); } catch (e) { }
+  paintMute();
+  if (!Sound.muted) Sound.tap();
+}
+paintMute();
+$('btn-mute').addEventListener('click', toggleMute);
+$('intro-mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+
+// ------------------------------------------------------------------ intro
 const splash = $('splash');
-let splashGone = false;
-function killSplash() { if (splashGone) return; splashGone = true; splash.classList.add('gone'); }
-splash.addEventListener('click', killSplash);
-setTimeout(killSplash, 3200);
+let introOver = false;
+function finishIntro(byTap) {
+  if (introOver) return;
+  introOver = true;
+  try { sessionStorage.setItem('labbench.intro', '1'); } catch (e) { }
+  if (byTap) Sound.sequence();
+  splash.classList.add('gone');
+  setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 700);
+}
+if (sessionStorage.getItem('labbench.intro') === '1') {
+  introOver = true;
+  if (splash.parentNode) splash.parentNode.removeChild(splash);
+} else {
+  splash.addEventListener('click', () => finishIntro(true));
+  setTimeout(() => finishIntro(false), 1800);
+}
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeSheets(); ui.wireStart = null; ui.stripHighlight = null; ui.armed = null; updateHint(); requestDraw(); }
