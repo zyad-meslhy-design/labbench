@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const URL='https://zyad-meslhy-design.github.io/labbench/';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars']});
+const page=await b.newPage();
+await page.setViewport({width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true});
+const wait=(ms)=>new Promise(x=>setTimeout(x,ms));
+await page.goto(URL,{waitUntil:'networkidle0'});
+await wait(500); await page.tap('#splash'); await wait(600);
+await page.tap('#btn-exp'); await wait(350);
+await page.evaluate(()=>{ document.querySelectorAll('.exp-item')[6].click(); });
+await wait(500);
+await page.tap('#btn-scope'); await wait(1000);
+await page.screenshot({path:'/home/sandbox/final/R1-rectifier-live.png'});
+await b.close();

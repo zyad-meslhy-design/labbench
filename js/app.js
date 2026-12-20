@@ -1089,18 +1089,13 @@ let introOver = false;
 function finishIntro(byTap) {
   if (introOver) return;
   introOver = true;
-  try { sessionStorage.setItem('labbench.intro', '1'); } catch (e) { }
   if (byTap) Sound.sequence();
   splash.classList.add('gone');
   setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 700);
 }
-if (sessionStorage.getItem('labbench.intro') === '1') {
-  introOver = true;
-  if (splash.parentNode) splash.parentNode.removeChild(splash);
-} else {
-  splash.addEventListener('click', () => finishIntro(true));
-  setTimeout(() => finishIntro(false), 1800);
-}
+// the intro plays on every page load; one tap skips it
+splash.addEventListener('click', () => finishIntro(true));
+setTimeout(() => finishIntro(false), 1800);
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeSheets(); ui.wireStart = null; ui.stripHighlight = null; ui.armed = null; updateHint(); requestDraw(); }
