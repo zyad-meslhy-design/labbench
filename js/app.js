@@ -990,121 +990,176 @@ $('file').addEventListener('change', (e) => {
 });
 
 // ------------------------------------------------------------------ sound
+// Everything goes through one master gain so the mute is instant and the
+// level is reportable. The context is created inside a real gesture.
 const Sound = (() => {
-  let ctx = null;
+  let ctx = null, master = null;
   let muted = true;
+  let lastError = '';
+
   const ensure = () => {
     try {
-      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume().catch(() => { });
-    } catch (e) { ctx = null; }
-    return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { lastError = 'no-webaudio'; return null; }
+      if (!ctx) {
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.9;
+        master.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { } }
+      return ctx;
+    } catch (e) { lastError = String(e && e.message || e); ctx = null; return null; }
   };
-  const tick = (c, at, freq, vol, len) => {
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(vol, at + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(g).connect(c.destination);
-    o.start(at); o.stop(at + len + 0.02);
-  };
-  const click = (c, at, vol) => {
-    const n = Math.floor(c.sampleRate * 0.03);
+  const ready = () => { const c = ensure(); return c && c.state === 'running' ? c : null; };
+
+  const noiseClick = (c, at, vol) => {
+    const n = Math.floor(c.sampleRate * 0.04);
     const buf = c.createBuffer(1, n, c.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 7);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
     const src = c.createBufferSource();
     src.buffer = buf;
     const bp = c.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 1.1;
-    const g = c.createGain();
-    g.gain.value = vol;
-    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.9;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(bp); bp.connect(g); g.connect(master);
     src.start(at);
   };
-  const powerOn = (c, at) => {
+  const tone = (c, at, freq, vol, len, type) => {
     const o = c.createOscillator();
     const g = c.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(64, at);
-    o.frequency.exponentialRampToValueAtTime(132, at + 0.16);
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, at);
     g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(0.085, at + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.26);
-    o.connect(g).connect(c.destination);
-    o.start(at); o.stop(at + 0.3);
+    g.gain.linearRampToValueAtTime(vol, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g); g.connect(master);
+    o.start(at); o.stop(at + len + 0.02);
+    return o;
   };
+
   return {
     get muted() { return muted; },
-    setMuted(v) { muted = !!v; },
+    setMuted(v) {
+      muted = !!v;
+      try { if (master) master.gain.value = muted ? 0 : 0.9; } catch (e) { }
+    },
+    state() {
+      return {
+        ctx: !!ctx,
+        state: ctx ? ctx.state : 'none',
+        gain: master ? master.gain.value : null,
+        muted,
+        error: lastError
+      };
+    },
     unlock() { ensure(); },
-    sequence() {
-      if (muted) return;
-      try {
-        const c = ensure();
-        if (!c) return;
-        const t = c.currentTime + 0.02;
-        click(c, t, 0.05);
-        powerOn(c, t + 0.03);
-        tick(c, t + 0.40, 3000, 0.025, 0.05);
-        tick(c, t + 0.56, 2400, 0.018, 0.05);
-      } catch (e) { }
+    // one soft click, the switch
+    click() {
+      if (muted) return false;
+      const c = ready(); if (!c) return false;
+      try { noiseClick(c, c.currentTime + 0.005, 0.12); return true; } catch (e) { return false; }
     },
-    tap() {
-      if (muted) return;
-      try { const c = ensure(); if (c) click(c, c.currentTime + 0.005, 0.035); } catch (e) { }
-    },
+    // switch click + relay-ish power-on, pitched where a phone speaker can play it
     chime() {
       if (muted) return false;
+      const c = ready(); if (!c) return false;
       try {
-        const c = ensure();
-        if (!c) return false;
         const t = c.currentTime + 0.02;
-        click(c, t, 0.05);
-        powerOn(c, t + 0.03);
+        noiseClick(c, t, 0.12);
+        tone(c, t + 0.02, 330, 0.15, 0.30, 'triangle');
+        const sweep = c.createOscillator();
+        const g = c.createGain();
+        sweep.type = 'sine';
+        sweep.frequency.setValueAtTime(520, t + 0.03);
+        sweep.frequency.exponentialRampToValueAtTime(880, t + 0.22);
+        g.gain.setValueAtTime(0, t + 0.03);
+        g.gain.linearRampToValueAtTime(0.07, t + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        sweep.connect(g); g.connect(master);
+        sweep.start(t + 0.03); sweep.stop(t + 0.3);
+        return true;
+      } catch (e) { return false; }
+    },
+    // short two-note confirmation, so anyone can hear that sound works
+    confirm() {
+      if (muted) return false;
+      const c = ready(); if (!c) return false;
+      try {
+        const t = c.currentTime + 0.01;
+        tone(c, t, 880, 0.16, 0.09, 'sine');
+        tone(c, t + 0.11, 1320, 0.16, 0.11, 'sine');
+        return true;
+      } catch (e) { return false; }
+    },
+    offTone() {
+      if (!muted) return false;
+      const c = ready(); if (!c) return false;
+      try {
+        if (master) master.gain.value = 0.9;
+        const t = c.currentTime + 0.01;
+        tone(c, t, 520, 0.10, 0.09, 'sine');
+        tone(c, t + 0.09, 390, 0.10, 0.10, 'sine');
+        setTimeout(() => { if (muted && master) master.gain.value = 0; }, 260);
         return true;
       } catch (e) { return false; }
     },
     settleTicks() {
       if (muted) return;
+      const c = ready(); if (!c) return;
       try {
-        const c = ensure();
-        if (!c) return;
         const t = c.currentTime + 0.02;
-        tick(c, t + 0.40, 3000, 0.025, 0.05);
-        tick(c, t + 0.56, 2400, 0.018, 0.05);
+        tone(c, t + 0.42, 3000, 0.05, 0.05, 'sine');
+        tone(c, t + 0.58, 2400, 0.04, 0.05, 'sine');
       } catch (e) { }
     }
   };
 })();
 
+// create / resume the audio context on the very first real touch anywhere
+window.addEventListener('pointerdown', () => Sound.unlock(), { once: true, capture: true });
+
 // speak the name once, on the tap, only with a real English voice
 let spokenThisLoad = false;
 function speakName() {
   if (spokenThisLoad || Sound.muted) return false;
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return false;
-    const voices = synth.getVoices() || [];
+  let synth;
+  try { synth = window.speechSynthesis; } catch (e) { return false; }
+  if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return false;
+  const say = () => {
+    if (spokenThisLoad || Sound.muted) return false;
+    let voices = [];
+    try { voices = synth.getVoices() || []; } catch (e) { voices = []; }
     const english = voices.filter(v => /^en[-_]/i.test(v.lang || ''));
     if (!english.length) return false;
     const pick = english.find(v => v.localService) || english[0];
-    const u = new SpeechSynthesisUtterance('LabBench. Made by Zyad Meslhy.');
-    u.voice = pick;
-    u.lang = pick.lang;
-    u.rate = 0.97;
-    u.pitch = 1.0;
-    u.volume = 0.9;
-    spokenThisLoad = true;
-    try { synth.cancel(); } catch (e) { }
-    synth.speak(u);
-    return true;
-  } catch (e) { return false; }
+    try {
+      const u = new SpeechSynthesisUtterance('LabBench. Made by Zyad Meslhy.');
+      u.voice = pick; u.lang = pick.lang; u.rate = 0.97; u.pitch = 1.0; u.volume = 1.0;
+      spokenThisLoad = true;
+      try { synth.cancel(); } catch (e) { }
+      synth.speak(u);
+      return true;
+    } catch (e) { return false; }
+  };
+  // voices often arrive a moment after load; retry in the background
+  let tries = 0;
+  const attempt = () => {
+    if (say()) return;
+    if (++tries < 5 && !spokenThisLoad) setTimeout(attempt, 320);
+  };
+  setTimeout(attempt, 0);
+  return false;
 }
-try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch (e) { }
+try {
+  if (window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      try { window.speechSynthesis.getVoices(); } catch (e) { }
+    });
+  }
+} catch (e) { }
 
 const returning = !!localStorage.getItem('labbench.visited');
 let mutedStored = localStorage.getItem('labbench.muted');
@@ -1120,10 +1175,16 @@ function paintMute() {
   }
 }
 function toggleMute() {
+  const turningOn = Sound.muted;
   Sound.setMuted(!Sound.muted);
   try { localStorage.setItem('labbench.muted', Sound.muted ? '1' : '0'); } catch (e) { }
   paintMute();
-  if (!Sound.muted) Sound.tap();
+  if (turningOn) {
+    const ok = Sound.confirm();
+    if (!ok) toast('Sound could not start on this device');
+  } else {
+    Sound.offTone();
+  }
 }
 paintMute();
 $('btn-mute').addEventListener('click', toggleMute);
@@ -1137,9 +1198,12 @@ function finishIntro(byTap) {
   introOver = true;
   if (byTap) {
     const chimed = Sound.chime();
-    if (!speakName()) {
-      if (chimed) Sound.settleTicks();
-    }
+    speakName();
+    setTimeout(() => { if (chimed && !spokenThisLoad) Sound.settleTicks(); }, 700);
+    setTimeout(() => {
+      const s = Sound.state();
+      if (s.state !== 'running') toast('Tap the speaker to turn sound on');
+    }, 400);
   }
   splash.classList.add('gone');
   setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 700);
@@ -1189,5 +1253,8 @@ window.LabBench = {
   place(type, row, col) { placePart(type, row, col); },
   wire(a, b) { state.wires.push({ id: 'w' + (wireSeq++), a, b, color: '#f5c518' }); recompute(); },
   setState(s) { state = s; sim = solveDC(state); requestDraw(); },
-  openMeter, openScope, updateMeter, updateScopeUI, runScope, drawScope
+  openMeter, openScope, updateMeter, updateScopeUI, runScope, drawScope,
+  audio: () => Sound.state(),
+  speakNow: () => speakName(),
+  setMuted: (v) => { Sound.setMuted(v); paintMute(); }
 };

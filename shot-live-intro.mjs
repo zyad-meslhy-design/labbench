@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const URL='https://zyad-meslhy-design.github.io/labbench/';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars']});
+const page=await b.newPage();
+await page.setViewport({width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true});
+const wait=(ms)=>new Promise(x=>setTimeout(x,ms));
+await page.goto(URL,{waitUntil:'domcontentloaded'});
+const t0=Date.now();
+await wait(900);
+await page.screenshot({path:'/home/sandbox/final/X1-live-settled.png'});
+console.log('captured at', Date.now()-t0, 'ms; line opacity', await page.evaluate(()=>{const e=document.querySelector('.splash .by'); return e?getComputedStyle(e).opacity:'gone';}));
+await wait(900);
+console.log('at', Date.now()-t0, 'ms splash gone:', await page.evaluate(()=>{const s=document.getElementById('splash'); return s? s.classList.contains('gone') : 'removed';}));
+await b.close();
