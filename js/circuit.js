@@ -219,8 +219,12 @@ export function solveDC(state) {
       if (e.type !== 'D') continue;
       const vd = (idx(e.a) < 0 ? 0 : v[idx(e.a)]) - (idx(e.b) < 0 ? 0 : v[idx(e.b)]);
       const st = on.get(e.id);
-      if (!st && vd > e.vf + 1e-4) { on.set(e.id, true); changed = true; }
-      else if (st && vd < e.vf * 0.4) { on.set(e.id, false); changed = true; }
+      if (!st) {
+        if (vd > e.vf + 1e-4) { on.set(e.id, true); changed = true; }
+      } else {
+        const i = (vd - e.vf) / Math.max(0.5, e.ron);
+        if (i < 0) { on.set(e.id, false); changed = true; }
+      }
     }
     if (!changed) break;
   }
@@ -343,8 +347,12 @@ export function solveTransient(state, opts = {}) {
         if (e.type !== 'D') continue;
         const vd = (idx(e.a) < 0 ? 0 : v[idx(e.a)]) - (idx(e.b) < 0 ? 0 : v[idx(e.b)]);
         const st = on.get(e.id);
-        if (!st && vd > e.vf + 1e-4) { on.set(e.id, true); changed = true; }
-        else if (st && vd < e.vf * 0.4) { on.set(e.id, false); changed = true; }
+        if (!st) {
+          if (vd > e.vf + 1e-4) { on.set(e.id, true); changed = true; }
+        } else {
+          const i = (vd - e.vf) / Math.max(0.5, e.ron);
+          if (i < 0) { on.set(e.id, false); changed = true; }
+        }
       }
       if (!changed) break;
     }
