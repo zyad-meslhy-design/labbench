@@ -1056,9 +1056,55 @@ const Sound = (() => {
     tap() {
       if (muted) return;
       try { const c = ensure(); if (c) click(c, c.currentTime + 0.005, 0.035); } catch (e) { }
+    },
+    chime() {
+      if (muted) return false;
+      try {
+        const c = ensure();
+        if (!c) return false;
+        const t = c.currentTime + 0.02;
+        click(c, t, 0.05);
+        powerOn(c, t + 0.03);
+        return true;
+      } catch (e) { return false; }
+    },
+    settleTicks() {
+      if (muted) return;
+      try {
+        const c = ensure();
+        if (!c) return;
+        const t = c.currentTime + 0.02;
+        tick(c, t + 0.40, 3000, 0.025, 0.05);
+        tick(c, t + 0.56, 2400, 0.018, 0.05);
+      } catch (e) { }
     }
   };
 })();
+
+// speak the name once, on the tap, only with a real English voice
+let spokenThisLoad = false;
+function speakName() {
+  if (spokenThisLoad || Sound.muted) return false;
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return false;
+    const voices = synth.getVoices() || [];
+    const english = voices.filter(v => /^en[-_]/i.test(v.lang || ''));
+    if (!english.length) return false;
+    const pick = english.find(v => v.localService) || english[0];
+    const u = new SpeechSynthesisUtterance('LabBench. Made by Zyad Meslhy.');
+    u.voice = pick;
+    u.lang = pick.lang;
+    u.rate = 0.97;
+    u.pitch = 1.0;
+    u.volume = 0.9;
+    spokenThisLoad = true;
+    try { synth.cancel(); } catch (e) { }
+    synth.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch (e) { }
 
 const returning = !!localStorage.getItem('labbench.visited');
 let mutedStored = localStorage.getItem('labbench.muted');
@@ -1089,7 +1135,12 @@ let introOver = false;
 function finishIntro(byTap) {
   if (introOver) return;
   introOver = true;
-  if (byTap) Sound.sequence();
+  if (byTap) {
+    const chimed = Sound.chime();
+    if (!speakName()) {
+      if (chimed) Sound.settleTicks();
+    }
+  }
   splash.classList.add('gone');
   setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 700);
 }
