@@ -211,6 +211,21 @@ body{
 .menu-item:active{background:rgba(255,255,255,.1)}
 .menu-item b{font-size:13px;font-weight:600}
 .menu-item span{font-size:10.5px;color:var(--dim)}
+.exp-body{display:flex;flex-direction:column;gap:7px}
+.exp-item{
+  display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border-radius:13px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);
+  font-family:inherit;cursor:pointer;
+}
+.exp-item:active{background:rgba(255,255,255,.1)}
+.exp-item i{
+  width:26px;height:26px;flex:0 0 auto;border-radius:8px;display:grid;place-items:center;
+  background:rgba(91,147,255,.18);color:#9dc0ff;font-style:normal;font-size:12px;font-weight:700;
+  font-family:ui-monospace,Menlo,monospace;
+}
+.exp-item b{display:block;font-size:13px;font-weight:600;margin-bottom:2px}
+.exp-item span{display:block;font-size:10.5px;color:var(--dim);line-height:1.35}
+.exp-foot{margin:12px 0 0;font-size:10.5px;color:#6f7d92;line-height:1.5}
 .help-body{font-size:13px;line-height:1.75;color:#c7d3e4}
 .help-body p{margin:0 0 12px}
 .help-body b{color:#fff}
@@ -245,6 +260,11 @@ body{
 
 /* landscape: give the bench more room */
 @media (max-height:520px) and (orientation:landscape){
+  #app{position:relative}
+  .inst{
+    position:absolute;right:8px;top:52px;width:310px;margin:0;z-index:40;
+    max-height:calc(100vh - 140px);overflow-y:auto;
+  }
   #hdr{padding-top:calc(3px + var(--sat));padding-bottom:3px}
   .brand-txt p{display:none}
   .mark{width:20px;height:20px}

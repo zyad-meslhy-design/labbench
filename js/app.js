@@ -531,6 +531,7 @@ function closeSheets() {
   $('sheet').hidden = true;
   $('menu').hidden = true;
   $('help').hidden = true;
+  $('exp').hidden = true;
 }
 
 function openPart(part) {
@@ -737,6 +738,185 @@ function loadFile(file) {
   reader.readAsText(file);
 }
 
+
+// ------------------------------------------------------------------ experiments
+const PRESETS = [
+  {
+    id: 'ohm', name: "Ohm's law", sub: 'V, I and R on one resistor', tag: 'Ω',
+    make() {
+      const s = emptyState();
+      s.name = "Ohm's law — 220 Ω";
+      s.supply = { on: true, volts: 5 };
+      s.parts = [{ id: 'p1', type: 'R220', row: 2, col: 2 }];
+      s.wires = [
+        { id: 'w1', a: plusRail(2), b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: hole(2, 5), b: minusRail(5), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'V', red: hole(2, 2), black: minusRail(2) };
+      s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
+      return s;
+    },
+    steps: ['The meter is across the 220 Ω. Read the voltage.', 'Switch the meter to A to read the current through it.', 'Divide one by the other: that is R.']
+  },
+  {
+    id: 'series', name: 'Resistors in series', sub: 'the same current through both', tag: 'R+R',
+    make() {
+      const s = emptyState();
+      s.name = 'Resistors in series — 1 kΩ + 1 kΩ';
+      s.supply = { on: true, volts: 6 };
+      s.parts = [
+        { id: 'p1', type: 'R1K', row: 2, col: 2 },
+        { id: 'p2', type: 'R1K', row: 2, col: 8 }
+      ];
+      s.wires = [
+        { id: 'w1', a: plusRail(2), b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: hole(2, 5), b: hole(2, 8), color: '#f5c518' },
+        { id: 'w3', a: hole(2, 11), b: minusRail(11), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'V', red: hole(2, 5), black: minusRail(5) };
+      s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
+      return s;
+    },
+    steps: ['The meter sits between the two resistors. Read half the supply.', 'Move the red lead to the top of the first resistor: that is 3 V.', 'The two readings add up to the supply. The current is the same in both.']
+  },
+  {
+    id: 'parallel', name: 'Resistors in parallel', sub: 'the same voltage across both', tag: 'R‖R',
+    make() {
+      const s = emptyState();
+      s.name = 'Resistors in parallel — 1 kΩ ‖ 1 kΩ';
+      s.supply = { on: true, volts: 5 };
+      s.parts = [
+        { id: 'p1', type: 'R1K', row: 2, col: 2 },
+        { id: 'p2', type: 'R1K', row: 2, col: 8 }
+      ];
+      s.wires = [
+        { id: 'w1', a: plusRail(2), b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: plusRail(8), b: hole(2, 8), color: '#ff6b6b' },
+        { id: 'w3', a: hole(2, 11), b: minusRail(11), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'A', red: hole(2, 5), black: minusRail(5) };
+      s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
+      return s;
+    },
+    steps: ['The ammeter is in series with the left resistor: that is its current.', 'Move the red lead to the second branch: the current is the same.', 'Together they take twice the current of one: half the resistance.']
+  },
+  {
+    id: 'kirchhoff', name: "Kirchhoff's current law", sub: 'current in = current out', tag: 'ΣI',
+    make() {
+      const s = emptyState();
+      s.name = 'Kirchhoff — one node, two branches';
+      s.supply = { on: true, volts: 6 };
+      s.parts = [
+        { id: 'p1', type: 'R1K', row: 2, col: 2 },
+        { id: 'p2', type: 'R1K', row: 2, col: 8 },
+        { id: 'p3', type: 'R1K', row: 2, col: 12 }
+      ];
+      s.wires = [
+        { id: 'w1', a: plusRail(2), b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: hole(2, 5), b: hole(2, 8), color: '#f5c518' },
+        { id: 'w3', a: hole(2, 5), b: hole(2, 12), color: '#f5c518' },
+        { id: 'w4', a: hole(2, 11), b: minusRail(11), color: '#8a94a6' },
+        { id: 'w5', a: hole(2, 15), b: minusRail(15), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'V', red: hole(2, 5), black: minusRail(5) };
+      s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
+      return s;
+    },
+    steps: ['One resistor feeds a node, two take current away from it.', 'Measure the voltage at the node, then the current in each branch with the meter in A.', 'The current in equals the two currents out.']
+  },
+  {
+    id: 'rc', name: 'RC charging', sub: 'watch the capacitor fill', tag: 'τ',
+    make() {
+      const s = emptyState();
+      s.name = 'RC charging — 1 kΩ, 100 µF';
+      s.supply = { on: true, volts: 5 };
+      s.parts = [
+        { id: 'p1', type: 'R1K', row: 2, col: 2 },
+        { id: 'p2', type: 'C100', row: 2, col: 8 }
+      ];
+      s.wires = [
+        { id: 'w1', a: plusRail(2), b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: hole(2, 5), b: hole(2, 8), color: '#f5c518' },
+        { id: 'w3', a: hole(2, 10), b: minusRail(10), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'V', red: hole(2, 8), black: minusRail(8) };
+      s.scope = { ch1: hole(2, 8), ch2: null, timeDiv: 0.02, voltsDiv: 1 };
+      return s;
+    },
+    steps: ['Open the SCOPE: the capacitor voltage climbs from 0 to 5 V.', 'τ = R × C = 1 kΩ × 100 µF = 0.1 s. At one τ it reaches 63% of the supply.', 'Change the resistor and the curve changes with it.']
+  },
+  {
+    id: 'diode', name: 'Diode characteristic', sub: 'the 0.7 V step', tag: 'D',
+    make() {
+      const s = emptyState();
+      s.name = 'Diode — forward drop';
+      s.supply = { on: true, volts: 5 };
+      s.parts = [
+        { id: 'p1', type: 'R1K', row: 2, col: 2 },
+        { id: 'p2', type: 'D4148', row: 2, col: 8 }
+      ];
+      s.wires = [
+        { id: 'w1', a: plusRail(2), b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: hole(2, 5), b: hole(2, 8), color: '#f5c518' },
+        { id: 'w3', a: hole(2, 10), b: minusRail(10), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'V', red: hole(2, 8), black: hole(2, 10) };
+      s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
+      return s;
+    },
+    steps: ['The meter is across the diode. It reads about 0.67 V.', 'Raise the supply: the drop barely moves, the current does.', 'Turn the diode round and it blocks: the whole supply appears across it.']
+  },
+  {
+    id: 'rectifier', name: 'Half-wave rectifier', sub: 'only half the wave gets through', tag: '⌐',
+    make() {
+      const s = emptyState();
+      s.name = 'Half-wave rectifier';
+      s.supply = { on: false, volts: 5 };
+      s.gen = { on: true, wave: 'sine', freq: 50, amp: 3, offset: 0 };
+      s.parts = [
+        { id: 'p1', type: 'D4148', row: 2, col: 2 },
+        { id: 'p2', type: 'R1K', row: 2, col: 8 }
+      ];
+      s.wires = [
+        { id: 'w1', a: GEN_PLUS, b: hole(2, 2), color: '#ff6b6b' },
+        { id: 'w2', a: hole(2, 4), b: hole(2, 8), color: '#f5c518' },
+        { id: 'w3', a: hole(2, 11), b: minusRail(11), color: '#8a94a6' },
+        { id: 'w4', a: GEN_MINUS, b: minusRail(0), color: '#8a94a6' }
+      ];
+      s.meter = { mode: 'V', red: hole(2, 8), black: minusRail(8) };
+      s.scope = { ch1: hole(2, 2), ch2: hole(2, 8), timeDiv: 0.005, voltsDiv: 2 };
+      return s;
+    },
+    steps: ['Open the SCOPE: CH1 is the wave going in, CH2 is what comes out.', 'The diode passes the positive half and blocks the negative one.', 'That is why a rectifier gives you a one-sided wave, not a steady voltage.']
+  }
+];
+
+function buildExperiments() {
+  const list = $('exp-list');
+  list.innerHTML = '';
+  for (const p of PRESETS) {
+    const b = document.createElement('button');
+    b.className = 'exp-item';
+    b.innerHTML = `<i>${p.tag}</i><div><b>${p.name}</b><span>${p.sub}</span></div>`;
+    b.addEventListener('click', () => loadPreset(p));
+    list.appendChild(b);
+  }
+}
+function loadPreset(p) {
+  pushUndo();
+  state = p.make();
+  partSeq = Math.max(1, ...state.parts.map(x => parseInt(String(x.id).replace(/\D/g, ''), 10) || 0)) + 1;
+  wireSeq = Math.max(1, ...state.wires.map(w => parseInt(String(w.id).replace(/\D/g, ''), 10) || 0)) + 1;
+  sim = solveDC(state);
+  trace = null;
+  if (!$('scopeCard').hidden) { runScope(); autoRange(); runScope(); }
+  updateMeter(); updateScopeUI();
+  closeSheets(); fit(); updateCaption(); renderBanner();
+  setHint(`<b>${p.name}</b> — ${p.steps[0]}`);
+  saveLocal(); requestDraw();
+  toast(p.name, 'good');
+}
+
 // ------------------------------------------------------------------ demo
 function demo() {
   const s = emptyState();
@@ -786,9 +966,10 @@ $('z-fit').addEventListener('click', fit);
 
 $('btn-menu').addEventListener('click', () => { $('circuit-name').value = state.name || ''; openSheet('menu'); });
 $('btn-help').addEventListener('click', () => openSheet('help'));
+$('btn-exp').addEventListener('click', () => openSheet('exp'));
 $('btn-share').addEventListener('click', () => { $('circuit-name').value = state.name || ''; openSheet('menu'); });
 $('scrim').addEventListener('click', () => { if (performance.now() - sheetOpenedAt < 400) return; closeSheets(); });
-['sheet-close', 'menu-close', 'help-close'].forEach(id => $(id).addEventListener('click', closeSheets));
+['sheet-close', 'menu-close', 'help-close', 'exp-close'].forEach(id => $(id).addEventListener('click', closeSheets));
 $('mi-share').addEventListener('click', doShare);
 $('mi-copy').addEventListener('click', doCopy);
 $('mi-save').addEventListener('click', saveFile);
@@ -826,6 +1007,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', resi
 
 // boot
 buildTray();
+buildExperiments();
 let fromLink = null;
 if (location.hash.startsWith('#c=')) {
   try { fromLink = unpack(JSON.parse(b64decode(location.hash.slice(3)))); } catch (e) { fromLink = null; }

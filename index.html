@@ -30,6 +30,9 @@
       </div>
     </div>
     <div class="hdr-actions">
+      <button class="icon-btn" id="btn-exp" aria-label="Experiments">
+        <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-4.6 8.2A2 2 0 0 0 7.2 20h9.6a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/></svg>
+      </button>
       <button class="icon-btn" id="btn-share" aria-label="Share this circuit">
         <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>
       </button>
@@ -188,6 +191,17 @@
     <p class="muted">الأفوميتر بيسحب تيار حقيقي لو حطيته على وضع A ووصلته على التوازي — زي الجهاز الحقيقي بالظبط. اقيس المقاومة والباور مقفول.</p>
     <p class="muted">صُمم وبُني بواسطة <b>Zyad Meslhy</b>.</p>
   </div>
+</div>
+
+<div id="exp" class="sheet" hidden>
+  <div class="sheet-head">
+    <div><h3>Experiments</h3><p>Ready to measure — tap one</p></div>
+    <button id="exp-close" class="icon-btn sm" aria-label="Close">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body exp-body" id="exp-list"></div>
+  <p class="exp-foot">Each one loads the circuit, the supply, and the meter or scope leads already in place. The name travels in the shared link.</p>
 </div>
 
 <div id="scrim" class="scrim" hidden></div>
