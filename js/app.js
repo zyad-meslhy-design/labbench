@@ -485,7 +485,7 @@ function fmtTime(td) {
   return (td * 1e6).toFixed(0) + 'µs';
 }
 const TD_STEPS = [0.00005, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1];
-const VD_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10];
+const VD_STEPS = [0.1, 0.2, 0.5, 1, 2, 3, 5, 10];
 function updateScopeUI() {
   $('tdiv').textContent = fmtTime(state.scope.timeDiv);
   $('vdiv').textContent = (state.scope.voltsDiv < 1 ? state.scope.voltsDiv.toFixed(1) : state.scope.voltsDiv) + 'V';
@@ -756,7 +756,7 @@ const PRESETS = [
       s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
       return s;
     },
-    steps: ['The meter is across the 220 Ω. Read the voltage.', 'Switch the meter to A to read the current through it.', 'Divide one by the other: that is R.']
+    steps: ['The meter is across the 220 Ω. Read the volts.', 'Switch it to A to read the current.', 'Divide one by the other: that is R.']
   },
   {
     id: 'series', name: 'Resistors in series', sub: 'the same current through both', tag: 'R+R',
@@ -777,7 +777,7 @@ const PRESETS = [
       s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
       return s;
     },
-    steps: ['The meter sits between the two resistors. Read half the supply.', 'Move the red lead to the top of the first resistor: that is 3 V.', 'The two readings add up to the supply. The current is the same in both.']
+    steps: ['The meter sits between the resistors — half the supply.', 'Move the red lead up: the first resistor takes 3 V.', 'The two add up to the supply; the current is the same.']
   },
   {
     id: 'parallel', name: 'Resistors in parallel', sub: 'the same voltage across both', tag: 'R‖R',
@@ -798,7 +798,7 @@ const PRESETS = [
       s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
       return s;
     },
-    steps: ['The ammeter is in series with the left resistor: that is its current.', 'Move the red lead to the second branch: the current is the same.', 'Together they take twice the current of one: half the resistance.']
+    steps: ['The ammeter is in series with the left resistor.', 'Move the red lead to the other branch — same current.', 'Two together take twice the current: half the resistance.']
   },
   {
     id: 'kirchhoff', name: "Kirchhoff's current law", sub: 'current in = current out', tag: 'ΣI',
@@ -822,7 +822,7 @@ const PRESETS = [
       s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
       return s;
     },
-    steps: ['One resistor feeds a node, two take current away from it.', 'Measure the voltage at the node, then the current in each branch with the meter in A.', 'The current in equals the two currents out.']
+    steps: ['One resistor feeds the node, two take current away.', 'Measure the node, then each branch in A.', 'What goes in equals what comes out.']
   },
   {
     id: 'rc', name: 'RC charging', sub: 'watch the capacitor fill', tag: 'τ',
@@ -843,7 +843,7 @@ const PRESETS = [
       s.scope = { ch1: hole(2, 8), ch2: null, timeDiv: 0.02, voltsDiv: 1 };
       return s;
     },
-    steps: ['Open the SCOPE: the capacitor voltage climbs from 0 to 5 V.', 'τ = R × C = 1 kΩ × 100 µF = 0.1 s. At one τ it reaches 63% of the supply.', 'Change the resistor and the curve changes with it.']
+    steps: ['Open the SCOPE — the capacitor voltage climbs to 5 V.', 'τ = R × C = 0.1 s. At one τ it is at 63%.', 'Change the resistor and the curve changes with it.']
   },
   {
     id: 'diode', name: 'Diode characteristic', sub: 'the 0.7 V step', tag: 'D',
@@ -864,7 +864,7 @@ const PRESETS = [
       s.scope = { ch1: null, ch2: null, timeDiv: 0.002, voltsDiv: 2 };
       return s;
     },
-    steps: ['The meter is across the diode. It reads about 0.67 V.', 'Raise the supply: the drop barely moves, the current does.', 'Turn the diode round and it blocks: the whole supply appears across it.']
+    steps: ['The meter is across the diode — about 0.67 V.', 'Raise the supply: the drop barely moves.', 'Turn it round and it blocks the whole supply.']
   },
   {
     id: 'rectifier', name: 'Half-wave rectifier', sub: 'only half the wave gets through', tag: '⌐',
@@ -887,7 +887,7 @@ const PRESETS = [
       s.scope = { ch1: hole(2, 2), ch2: hole(2, 8), timeDiv: 0.005, voltsDiv: 2 };
       return s;
     },
-    steps: ['Open the SCOPE: CH1 is the wave going in, CH2 is what comes out.', 'The diode passes the positive half and blocks the negative one.', 'That is why a rectifier gives you a one-sided wave, not a steady voltage.']
+    steps: ['Open the SCOPE — CH1 is the input, CH2 the output.', 'The diode passes the positive half only.', 'That is a one-sided wave, not a steady voltage.']
   }
 ];
 

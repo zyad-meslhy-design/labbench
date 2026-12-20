@@ -338,3 +338,18 @@ body{
 .inst-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .inst-btn[aria-pressed="true"]{background:rgba(49,209,88,.14);border-color:rgba(49,209,88,.45);color:#d8ffe3}
 @media (max-width:360px){ .inst-btn span{display:none} .inst-btn{padding:0 8px} }
+
+/* landscape phones: the instrument floats over the bench instead of pushing it out */
+@media (max-height:520px) and (orientation:landscape){
+  #app{position:relative}
+  .inst{
+    position:absolute;right:8px;top:52px;width:310px;margin:0;z-index:40;
+    max-height:calc(100vh - 132px);overflow-y:auto;
+  }
+  #meter-value{font-size:22px}
+  #scope{height:88px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #caption{display:none}
+  .hint{bottom:6px;font-size:10.5px;padding:5px 11px}
+}
