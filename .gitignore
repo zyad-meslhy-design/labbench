@@ -1,0 +1,5 @@
+node_modules/
+test*.mjs
+dbg*.mjs
+package*.json
+*.log
